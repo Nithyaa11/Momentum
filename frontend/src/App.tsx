@@ -4,10 +4,12 @@ import { AppLayout } from '@/components/AppLayout'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NowPage } from '@/pages/NowPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { WelcomePage } from '@/pages/WelcomePage'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="welcome" element={<WelcomePage />} />
       <Route element={<AppLayout />}>
         <Route index element={<NowPage />} />
         <Route path="today" element={<PlaceholderPage title="Today" comingOn="Dec 2" />} />

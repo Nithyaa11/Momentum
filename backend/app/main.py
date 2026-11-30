@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import goals, health, plans, tasks
+from app.api import goals, health, me, plans, tasks
 from app.config import get_settings
 from app.services.errors import ConflictError, NotFoundError, ValidationError
 
@@ -37,6 +37,7 @@ def conflict(_: Request, exc: ConflictError) -> JSONResponse:
 
 
 app.include_router(health.router)
+app.include_router(me.router, prefix="/api")
 app.include_router(goals.router, prefix="/api")
 app.include_router(tasks.router, prefix="/api")
 app.include_router(plans.router, prefix="/api")

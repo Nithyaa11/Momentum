@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router'
+import { Navigate, NavLink, Outlet } from 'react-router'
 
 import { ApiStatus } from '@/components/ApiStatus'
 import { NAV_ITEMS } from '@/components/nav'
+import { useMe } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
 /**
@@ -10,6 +11,12 @@ import { cn } from '@/lib/utils'
  * - Desktop (md+): left sidebar with icon + label.
  */
 export function AppLayout() {
+  const { data: me, isPending } = useMe()
+
+  // New users go through the welcome flow first. If /api/me fails, pages still render
+  // and show their own error states.
+  if (me && !me.onboarded) return <Navigate to="/welcome" replace />
+
   return (
     <div className="min-h-svh bg-background text-foreground md:flex">
       <DesktopSidebar />
@@ -18,7 +25,8 @@ export function AppLayout() {
         <MobileTopBar />
         {/* Bottom padding keeps content clear of the mobile tab bar + iPhone home indicator */}
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-10 md:pb-10">
-          <Outlet />
+          {/* Wait for the profile so a new user never sees a page flash before onboarding */}
+          {isPending ? null : <Outlet />}
         </main>
       </div>
 

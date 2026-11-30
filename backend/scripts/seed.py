@@ -14,7 +14,7 @@ planned and actual), and an accepted plan for today with nothing checked in yet.
 
 import argparse
 import sys
-from datetime import date, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -113,6 +113,7 @@ def seed(db: Session) -> None:
         "mon": 45, "tue": 45, "wed": 60, "thu": 45, "fri": 30, "sat": 90, "sun": 60
     }
     user.best_time_of_day = TimeOfDay.EVENING
+    user.onboarded_at = datetime.now(UTC)  # skip the welcome flow
     db.flush()
 
     today = today_for(user)

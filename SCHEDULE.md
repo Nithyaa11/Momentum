@@ -46,7 +46,7 @@ If a day runs over, finish it the next day and use a buffer day (🧩) to catch 
 
 | Date | Task | Done when |
 | --- | --- | --- |
-| Mon Nov 30 | Profile API (`/api/me`) + **onboarding:** goals, available hours per weekday, best time of day | Completes in under 2 minutes |
+| Mon Nov 30 | Profile API (`/api/me`) + **onboarding:** goals, available hours per weekday, best time of day | ✅ Done: 3 steps, one request |
 | Tue Dec 1 | **Goals page:** add, edit, archive | Fully working |
 | Wed Dec 2 | **Today page:** the day's plan, accept it, see what's checked in | Fully working |
 | Thu Dec 3 | **Now page:** focus timer on the "Do this now" card | Fully working |

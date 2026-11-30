@@ -31,8 +31,8 @@ function NowContent() {
       <EmptyState
         icon={CalendarPlus}
         title="No plan for today yet"
-        description="Add a goal and Momentum will suggest a realistic plan for your day."
-        action={<LinkButton to="/goals">Add a goal</LinkButton>}
+        description="When today’s plan is ready, your next task shows up here."
+        action={<LinkButton to="/goals" variant="outline">See your goals</LinkButton>}
       />
     )
   }
