@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 
 import { AppLayout } from '@/components/AppLayout'
+import { GoalsPage } from '@/pages/GoalsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NowPage } from '@/pages/NowPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
@@ -12,8 +13,8 @@ export default function App() {
       <Route path="welcome" element={<WelcomePage />} />
       <Route element={<AppLayout />}>
         <Route index element={<NowPage />} />
-        <Route path="today" element={<PlaceholderPage title="Today" comingOn="Dec 2" />} />
-        <Route path="goals" element={<PlaceholderPage title="Goals" comingOn="Dec 1" />} />
+        <Route path="today" element={<PlaceholderPage title="Today" comingOn="Dec 1" />} />
+        <Route path="goals" element={<GoalsPage />} />
         <Route path="progress" element={<PlaceholderPage title="Progress" comingOn="Dec 24" />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

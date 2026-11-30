@@ -52,3 +52,25 @@ export type OnboardingIn = {
   best_time_of_day: TimeOfDay
   goals: { title: string; category: string }[]
 }
+
+export type GoalStatus = 'active' | 'completed' | 'archived'
+
+export type Goal = {
+  id: number
+  title: string
+  description: string | null
+  category: string
+  target_date: string | null // "YYYY-MM-DD"
+  priority: 1 | 2 | 3
+  status: GoalStatus
+  created_at: string
+  updated_at: string
+}
+
+export type GoalInput = {
+  title: string
+  description: string | null
+  category: string
+  target_date: string | null
+  priority: 1 | 2 | 3
+}

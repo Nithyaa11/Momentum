@@ -3,8 +3,10 @@ import type { LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 
+import { ChoiceGroup } from '@/components/ChoiceGroup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { categoryChoices } from '@/lib/goals'
 import { notify } from '@/lib/notify'
 import { useCompleteOnboarding, useMe } from '@/lib/queries'
 import { WEEKDAYS, type TimeOfDay, type Weekday } from '@/lib/types'
@@ -15,7 +17,6 @@ import { cn } from '@/lib/utils'
  * Nothing is saved until the last step, then everything is sent in one request.
  */
 
-const CATEGORIES = ['Learning', 'Fitness', 'Career', 'Project', 'Health', 'Personal']
 const MAX_GOALS = 3
 const DAY_OPTIONS = [0, 15, 30, 45, 60, 90, 120, 180]
 const DAY_NAMES: Record<Weekday, string> = {
@@ -99,7 +100,7 @@ export function WelcomePage() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         availability: week,
         best_time_of_day: bestTime!,
-        goals: filledGoals.map((g) => ({ title: g.title.trim(), category: g.category.toLowerCase() })),
+        goals: filledGoals.map((g) => ({ title: g.title.trim(), category: g.category })),
       },
       {
         onSuccess: (saved) => {
@@ -236,7 +237,7 @@ function GoalsStep({
             </div>
             <ChoiceGroup
               label={`Category for goal ${index + 1}`}
-              options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+              options={categoryChoices()}
               value={goal.category}
               onChange={(category) => update(goal.key, { category })}
             />
@@ -385,45 +386,6 @@ function BestTimeStep({
 }
 
 // ---------- Shared ----------
-
-/** A row of pill buttons where exactly one can be picked (radio semantics). */
-function ChoiceGroup({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: { value: string; label: string }[]
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const selected = option.value === value
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              'h-10 rounded-full border px-4 text-sm font-medium transition-colors',
-              'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-              selected
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'hover:bg-secondary/60 active:bg-secondary',
-            )}
-          >
-            {option.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 function formatMinutes(minutes: number): string {
   if (minutes === 0) return 'None'

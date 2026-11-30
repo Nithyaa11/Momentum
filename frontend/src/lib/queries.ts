@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { Me, OnboardingIn, Plan } from '@/lib/types'
+import type { Goal, GoalInput, Me, OnboardingIn, Plan } from '@/lib/types'
 
 /** Query keys in one place, so invalidation after a mutation can't miss one. */
 export const keys = {
@@ -28,5 +28,45 @@ export function useCompleteOnboarding() {
       queryClient.invalidateQueries({ queryKey: keys.goals })
       queryClient.invalidateQueries({ queryKey: keys.todayPlan })
     },
+  })
+}
+
+/** All goals (every status). Screens filter locally, so archiving is instant. */
+export function useGoals() {
+  return useQuery({ queryKey: keys.goals, queryFn: () => api<Goal[]>('/api/goals') })
+}
+
+export function useCreateGoal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: GoalInput) =>
+      api<Goal>('/api/goals', { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: (goal) => {
+      queryClient.setQueryData<Goal[]>(keys.goals, (goals) => (goals ? [...goals, goal] : goals))
+      queryClient.invalidateQueries({ queryKey: keys.goals })
+    },
+  })
+}
+
+type GoalPatch = { id: number } & Partial<GoalInput & Pick<Goal, 'status'>>
+
+/** Updates the list immediately and rolls back if the server says no. */
+export function useUpdateGoal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...patch }: GoalPatch) =>
+      api<Goal>(`/api/goals/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    onMutate: async ({ id, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: keys.goals })
+      const previous = queryClient.getQueryData<Goal[]>(keys.goals)
+      queryClient.setQueryData<Goal[]>(keys.goals, (goals) =>
+        goals?.map((goal) => (goal.id === id ? { ...goal, ...patch } : goal)),
+      )
+      return { previous }
+    },
+    onError: (_error, _patch, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.goals, context.previous)
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.goals }),
   })
 }

@@ -11,7 +11,7 @@ import { notify } from '@/lib/notify'
 import { useTodayPlan } from '@/lib/queries'
 import type { Plan, PlanItem } from '@/lib/types'
 
-/** "Do this now": the single next thing from today's plan. The timer arrives on Dec 3. */
+/** "Do this now": the single next thing from today's plan. The timer arrives on Dec 2. */
 export function NowPage() {
   return (
     <>
@@ -90,7 +90,7 @@ function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
         <Button
           size="lg"
           className="h-12 w-full text-base sm:w-auto sm:px-8"
-          onClick={() => notify.success('The focus timer arrives on Dec 3.')}
+          onClick={() => notify.success('The focus timer arrives on Dec 2.')}
         >
           <Play aria-hidden /> Start
         </Button>
