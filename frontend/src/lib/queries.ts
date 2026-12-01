@@ -78,3 +78,29 @@ export function useAcceptPlan() {
     onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
   })
 }
+
+export type CheckInBody = {
+  outcome: 'done' | 'partial' | 'skipped'
+  actual_minutes?: number
+  skip_reason?: string
+  note?: string
+}
+
+/** Check-ins return the whole plan, so the cache is replaced in one step. */
+export function useCheckIn() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ itemId, ...body }: CheckInBody & { itemId: number }) =>
+      api<Plan>(`/api/plan-items/${itemId}/checkin`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
+  })
+}
+
+export function useUndoCheckIn() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (itemId: number) =>
+      api<Plan>(`/api/plan-items/${itemId}/checkin`, { method: 'DELETE' }),
+    onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
+  })
+}
