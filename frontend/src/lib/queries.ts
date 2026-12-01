@@ -70,3 +70,11 @@ export function useUpdateGoal() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.goals }),
   })
 }
+
+export function useAcceptPlan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (date: string) => api<Plan>(`/api/plans/${date}/accept`, { method: 'POST' }),
+    onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
+  })
+}

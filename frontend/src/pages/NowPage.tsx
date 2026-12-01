@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isNotFound } from '@/lib/errors'
+import { formatClock } from '@/lib/format'
 import { notify } from '@/lib/notify'
 import { useTodayPlan } from '@/lib/queries'
 import type { Plan, PlanItem } from '@/lib/types'
@@ -81,7 +82,7 @@ function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Clock className="size-4" aria-hidden />
           {item.planned_minutes} minutes
-          {item.scheduled_start && <> · from {item.scheduled_start.slice(0, 5)}</>}
+          {item.scheduled_start && <> · from {formatClock(item.scheduled_start)}</>}
         </p>
         {item.reason && <p className="text-sm">{item.reason}</p>}
       </CardHeader>

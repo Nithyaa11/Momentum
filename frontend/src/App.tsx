@@ -5,6 +5,7 @@ import { GoalsPage } from '@/pages/GoalsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NowPage } from '@/pages/NowPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { TodayPage } from '@/pages/TodayPage'
 import { WelcomePage } from '@/pages/WelcomePage'
 
 export default function App() {
@@ -13,7 +14,7 @@ export default function App() {
       <Route path="welcome" element={<WelcomePage />} />
       <Route element={<AppLayout />}>
         <Route index element={<NowPage />} />
-        <Route path="today" element={<PlaceholderPage title="Today" comingOn="Dec 1" />} />
+        <Route path="today" element={<TodayPage />} />
         <Route path="goals" element={<GoalsPage />} />
         <Route path="progress" element={<PlaceholderPage title="Progress" comingOn="Dec 24" />} />
         <Route path="*" element={<NotFoundPage />} />

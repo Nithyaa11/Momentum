@@ -6,6 +6,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { ChoiceGroup } from '@/components/ChoiceGroup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { formatMinutes } from '@/lib/format'
 import { categoryChoices } from '@/lib/goals'
 import { notify } from '@/lib/notify'
 import { useCompleteOnboarding, useMe } from '@/lib/queries'
@@ -383,14 +384,4 @@ function BestTimeStep({
       })}
     </div>
   )
-}
-
-// ---------- Shared ----------
-
-function formatMinutes(minutes: number): string {
-  if (minutes === 0) return 'None'
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  return rest ? `${hours} h ${rest}` : `${hours} h`
 }
