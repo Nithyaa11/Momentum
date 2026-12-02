@@ -1,26 +1,29 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarPlus, Check, Circle, CircleDot, CircleMinus, Sparkles } from 'lucide-react'
+import {
+  CalendarPlus,
+  Check,
+  ChevronRight,
+  Circle,
+  CircleDot,
+  CircleMinus,
+  Sparkles,
+} from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { CheckInSheet } from '@/components/CheckInSheet'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { describeCheckIn } from '@/lib/checkin'
 import { isNotFound } from '@/lib/errors'
 import { formatClock, formatDay, formatMinutes } from '@/lib/format'
 import { categoryLabel } from '@/lib/goals'
 import { notify } from '@/lib/notify'
 import { useAcceptPlan, useGoals, useTodayPlan } from '@/lib/queries'
-import type { Plan, PlanItem, SkipReason } from '@/lib/types'
+import type { Plan, PlanItem } from '@/lib/types'
 import { cn } from '@/lib/utils'
-
-const SKIP_REASONS: Record<SkipReason, string> = {
-  too_tired: 'Too tired',
-  out_of_time: 'Ran out of time',
-  forgot: 'Forgot',
-  not_important: 'Not important',
-  other: 'Other reason',
-}
 
 /** The whole day at a glance: what's planned, why, and what's been checked in. */
 export function TodayPage() {
@@ -55,6 +58,12 @@ export function TodayPage() {
 function PlanView({ plan }: { plan: Plan }) {
   const proposed = plan.status === 'proposed'
   const nextId = proposed ? null : plan.items.find((i) => !i.completion)?.id
+  // Item stays set while the sheet animates closed; read live from the plan
+  const [sheet, setSheet] = useState<{ open: boolean; itemId: number | null }>({
+    open: false,
+    itemId: null,
+  })
+  const sheetItem = plan.items.find((i) => i.id === sheet.itemId)
 
   if (plan.items.length === 0) {
     return (
@@ -78,9 +87,18 @@ function PlanView({ plan }: { plan: Plan }) {
             isNext={item.id === nextId}
             isLast={index === plan.items.length - 1}
             showStatus={!proposed}
+            onOpen={proposed ? undefined : () => setSheet({ open: true, itemId: item.id })}
           />
         ))}
       </ol>
+
+      {sheetItem && (
+        <CheckInSheet
+          item={sheetItem}
+          open={sheet.open}
+          onOpenChange={(open) => setSheet((s) => ({ ...s, open }))}
+        />
+      )}
 
       {!proposed && plan.rationale && (
         <section className="rounded-xl bg-secondary px-4 py-3 text-sm">
@@ -162,15 +180,18 @@ function PlanRow({
   isNext,
   isLast,
   showStatus,
+  onOpen,
 }: {
   item: PlanItem
   isNext: boolean
   isLast: boolean
   showStatus: boolean
+  /** Opens the check-in sheet; absent while the plan is only a suggestion */
+  onOpen?: () => void
 }) {
   const { data: goals } = useGoals()
   const goal = goals?.find((g) => g.id === item.task.goal_id)
-  const status = showStatus ? describeStatus(item) : null
+  const status = showStatus ? describeCheckIn(item) : null
   const settled = item.completion !== null
 
   return (
@@ -181,38 +202,51 @@ function PlanRow({
         {!isLast && <span className="mt-1 w-px flex-1 bg-border" aria-hidden />}
       </div>
 
-      <div
+      <Card
+        onClick={onOpen}
+        aria-label={onOpen ? `${item.task.title}: ${status ?? 'check in'}` : undefined}
         className={cn(
-          'mb-3 min-w-0 flex-1 rounded-xl border p-4',
+          'mb-3 flex min-w-0 flex-1 items-center gap-3 rounded-xl border p-4 text-left',
           isNext && 'border-primary shadow-sm',
           settled && 'bg-secondary/40',
+          onOpen &&
+            'transition-colors hover:bg-secondary/60 active:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         )}
       >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
-          <span>
-            {item.scheduled_start ? formatClock(item.scheduled_start) : 'Anytime'} ·{' '}
-            {formatMinutes(item.planned_minutes)}
-          </span>
-          {isNext && (
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">
-              Up next
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
+            <span>
+              {item.scheduled_start ? formatClock(item.scheduled_start) : 'Anytime'} ·{' '}
+              {formatMinutes(item.planned_minutes)}
             </span>
+            {isNext && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">
+                Up next
+              </span>
+            )}
+          </div>
+          <p className={cn('mt-1 font-semibold leading-snug', settled && 'text-muted-foreground')}>
+            {item.task.title}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {goal ? goal.title : categoryLabel(item.task.category)}
+          </p>
+          {item.reason && !settled && <p className="mt-2 text-sm">{item.reason}</p>}
+          {status && <p className="mt-2 text-sm font-medium">{status}</p>}
+          {item.completion?.note && (
+            <p className="mt-1 text-sm text-muted-foreground">“{item.completion.note}”</p>
           )}
         </div>
-        <p className={cn('mt-1 font-semibold leading-snug', settled && 'text-muted-foreground')}>
-          {item.task.title}
-        </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {goal ? goal.title : categoryLabel(item.task.category)}
-        </p>
-        {item.reason && !settled && <p className="mt-2 text-sm">{item.reason}</p>}
-        {status && <p className="mt-2 text-sm font-medium">{status}</p>}
-        {item.completion?.note && (
-          <p className="mt-1 text-sm text-muted-foreground">“{item.completion.note}”</p>
-        )}
-      </div>
+        {onOpen && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+      </Card>
     </li>
   )
+}
+
+/** The step card: a button when it can be checked in, a plain box otherwise. */
+function Card({ onClick, ...props }: React.ComponentProps<'div'> & { onClick?: () => void }) {
+  if (!onClick) return <div {...props} />
+  return <button type="button" onClick={onClick} {...(props as React.ComponentProps<'button'>)} />
 }
 
 function StatusIcon({
@@ -251,20 +285,6 @@ function StatusIcon({
       />
     </span>
   )
-}
-
-function describeStatus(item: PlanItem): string | null {
-  const c = item.completion
-  if (!c) return null
-  if (c.outcome === 'done') {
-    return c.actual_minutes === item.planned_minutes
-      ? 'Done'
-      : `Done · took ${formatMinutes(c.actual_minutes)}`
-  }
-  if (c.outcome === 'partial') {
-    return `Partly done · ${formatMinutes(c.actual_minutes)} of ${formatMinutes(item.planned_minutes)}`
-  }
-  return `Skipped · ${c.skip_reason ? SKIP_REASONS[c.skip_reason] : 'no reason given'}`
 }
 
 function localToday(): string {

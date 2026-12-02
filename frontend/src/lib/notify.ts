@@ -13,7 +13,11 @@ export const notify = {
   },
 
   /** For reversible actions (check-ins, archiving): say what happened and offer Undo. */
-  undoable(message: string, onUndo: () => void) {
-    toast(message, { action: { label: 'Undo', onClick: onUndo }, duration: 6000 })
+  undoable(message: string, onUndo: () => void): string | number {
+    return toast(message, { action: { label: 'Undo', onClick: onUndo }, duration: 6000 })
+  },
+
+  dismiss(id: string | number) {
+    toast.dismiss(id)
   },
 }

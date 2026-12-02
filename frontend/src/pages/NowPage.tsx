@@ -1,7 +1,8 @@
 import { CalendarPlus, Check, Clock, ListChecks, Pause, Play, Sparkles } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
+import { CheckInSheet } from '@/components/CheckInSheet'
 import { FocusRing } from '@/components/FocusRing'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState } from '@/components/states'
@@ -9,10 +10,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isNotFound } from '@/lib/errors'
+import { useCheckInFlow } from '@/hooks/useCheckInFlow'
 import { useFocusTimer } from '@/hooks/useFocusTimer'
-import { formatClock, formatClockDuration, formatMinutes } from '@/lib/format'
-import { notify } from '@/lib/notify'
-import { useCheckIn, useTodayPlan, useUndoCheckIn } from '@/lib/queries'
+import { formatClock, formatClockDuration } from '@/lib/format'
+import { useTodayPlan } from '@/lib/queries'
 import type { Plan, PlanItem } from '@/lib/types'
 
 /** "Do this now": the single next thing from today's plan, with a focus timer. */
@@ -80,9 +81,12 @@ function NowContent() {
 function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
   const done = plan.items.filter((i) => i.completion !== null).length
   const timer = useFocusTimer(item.id)
-  const checkIn = useCheckIn()
-  const undo = useUndoCheckIn()
+  const submit = useCheckInFlow()
+  const [sheet, setSheet] = useState<{ open: boolean; outcome?: 'partial' }>({ open: false })
   const active = timer.state !== 'idle'
+  const timerMinutes = active
+    ? Math.min(600, Math.max(1, Math.round(timer.elapsedMs / 60_000)))
+    : undefined
 
   // Time left in the browser tab, so it's visible from other tabs
   useEffect(() => {
@@ -94,19 +98,11 @@ function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
     }
   }, [timer.state, timer.elapsedMs, item.planned_minutes])
 
+  /** One tap: done, with the timer's minutes. */
   function finish() {
-    const minutes = Math.min(600, Math.max(1, Math.round(timer.elapsedMs / 60_000)))
-    checkIn.mutate(
-      { itemId: item.id, outcome: 'done', actual_minutes: minutes },
-      {
-        onSuccess: () => {
-          timer.reset()
-          notify.undoable(`Done: ${item.task.title} · ${formatMinutes(minutes)}`, () =>
-            undo.mutate(item.id),
-          )
-        },
-      },
-    )
+    submit(item, { outcome: 'done', actual_minutes: timerMinutes })
+      .then(timer.reset)
+      .catch(() => {})
   }
 
   return (
@@ -134,13 +130,23 @@ function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
       <CardContent className="space-y-6">
         {!active ? (
           // Full width on phones: the main action should be easy to hit with a thumb
-          <Button
-            size="lg"
-            className="h-12 w-full text-base sm:w-auto sm:px-8"
-            onClick={timer.start}
-          >
-            <Play aria-hidden /> Start
-          </Button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              size="lg"
+              className="h-12 w-full text-base sm:w-auto sm:px-8"
+              onClick={timer.start}
+            >
+              <Play aria-hidden /> Start
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-12 w-full text-base sm:w-auto sm:px-6"
+              onClick={() => setSheet({ open: true })}
+            >
+              Check in
+            </Button>
+          </div>
         ) : (
           <>
             <FocusRing
@@ -168,23 +174,34 @@ function NextUpCard({ item, plan }: { item: PlanItem; plan: Plan }) {
                   <Play aria-hidden /> Resume
                 </Button>
               )}
-              <Button
-                size="lg"
-                className="h-12 text-base"
-                onClick={finish}
-                disabled={checkIn.isPending}
-              >
-                <Check aria-hidden /> {checkIn.isPending ? 'Saving…' : 'Done'}
+              <Button size="lg" className="h-12 text-base" onClick={finish}>
+                <Check aria-hidden /> Done
               </Button>
             </div>
-            <div className="text-center">
+            <div className="flex justify-center gap-2">
               <Button variant="ghost" className="h-11 text-muted-foreground" onClick={timer.reset}>
                 Cancel timer
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-11 text-muted-foreground"
+                onClick={() => setSheet({ open: true, outcome: 'partial' })}
+              >
+                Didn’t finish?
               </Button>
             </div>
           </>
         )}
       </CardContent>
+
+      <CheckInSheet
+        item={item}
+        open={sheet.open}
+        onOpenChange={(open) => setSheet((s) => ({ ...s, open }))}
+        initialOutcome={sheet.outcome}
+        timerMinutes={timerMinutes}
+        onSaved={timer.reset}
+      />
     </Card>
   )
 }

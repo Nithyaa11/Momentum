@@ -51,6 +51,7 @@ If a day runs over, finish it the next day and use a buffer day (🧩) to catch 
 | Tue Dec 1 | **Today page:** the day's plan, accept it, see what's checked in | ✅ Done |
 | Tue Dec 1 | **Now page:** focus timer on the "Do this now" card (pulled forward) | ✅ Done |
 | Wed Dec 2 | 🧩 Buffer: Prettier config, keyboard support for pickers, frontend unit tests, CI | ✅ Done |
+| Wed Dec 2 | **Check-in sheet** (pulled forward from Mon Dec 7) | ✅ Done: 2 taps, instant, Undo |
 | Thu Dec 3 | Free day. Optional: pull Week 3 forward | n/a |
 | Fri Dec 4 | Free day. Optional: pull Week 3 forward | n/a |
 | Sat Dec 5 | Free day. Optional: pull Week 3 forward | n/a |
@@ -62,8 +63,8 @@ The theme stays black and white (shadcn neutral) until you pick your own colors.
 
 | Date | Task | Done when |
 | --- | --- | --- |
-| Mon Dec 7 | **Check-in sheet:** Done / Partial / Can't do it, reason chips, time; optimistic update + Undo | Check-in takes under 5 seconds |
-| Tue Dec 8 | ✅ Run a full day manually; fix the 3 worst UX issues | Loop works end to end |
+| Mon Dec 7 | ✅ Run a full day manually; fix the 3 worst UX issues | Loop works end to end |
+| Tue Dec 8 | 🧩 Buffer, or start the LLM client early | n/a |
 | Wed Dec 9 | LLM client: provider wrapper, cheap/strong model routing, token and cost logging | Test call logs usage |
 | Thu Dec 10 | Agent tools + tool-calling loop (max steps) + mocked-LLM tests | Tests green |
 | Fri Dec 11 | **Goal breakdown:** goal → tasks with estimates; preview and edit before saving | Works in the UI |

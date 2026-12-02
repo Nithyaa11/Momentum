@@ -1,7 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { Goal, GoalInput, Me, OnboardingIn, Plan } from '@/lib/types'
+import type {
+  Completion,
+  Goal,
+  GoalInput,
+  Me,
+  OnboardingIn,
+  Outcome,
+  Plan,
+  PlanItem,
+  SkipReason,
+} from '@/lib/types'
 
 /** Query keys in one place, so invalidation after a mutation can't miss one. */
 export const keys = {
@@ -80,18 +90,52 @@ export function useAcceptPlan() {
 }
 
 export type CheckInBody = {
-  outcome: 'done' | 'partial' | 'skipped'
+  outcome: Outcome
   actual_minutes?: number
-  skip_reason?: string
+  skip_reason?: SkipReason
   note?: string
 }
 
-/** Check-ins return the whole plan, so the cache is replaced in one step. */
+/** Puts a completion on one item of the cached plan, so the UI changes before the server answers. */
+function patchItem(
+  queryClient: QueryClient,
+  itemId: number,
+  completion: (item: PlanItem) => Completion | null,
+) {
+  queryClient.setQueryData<Plan>(
+    keys.todayPlan,
+    (plan) =>
+      plan && {
+        ...plan,
+        items: plan.items.map((item) =>
+          item.id === itemId ? { ...item, completion: completion(item) } : item,
+        ),
+      },
+  )
+}
+
+/** Optimistic: shows the check-in instantly, rolls back if the server says no.
+ *  Check-ins return the whole plan, so the cache is then replaced with the real thing. */
 export function useCheckIn() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ itemId, ...body }: CheckInBody & { itemId: number }) =>
       api<Plan>(`/api/plan-items/${itemId}/checkin`, { method: 'PUT', body: JSON.stringify(body) }),
+    onMutate: async ({ itemId, ...body }) => {
+      await queryClient.cancelQueries({ queryKey: keys.todayPlan })
+      const previous = queryClient.getQueryData<Plan>(keys.todayPlan)
+      patchItem(queryClient, itemId, (item) => ({
+        outcome: body.outcome,
+        actual_minutes: body.actual_minutes ?? (body.outcome === 'done' ? item.planned_minutes : 0),
+        skip_reason: body.skip_reason ?? null,
+        note: body.note ?? null,
+        completed_at: new Date().toISOString(),
+      }))
+      return { previous }
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.todayPlan, context.previous)
+    },
     onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
   })
 }
@@ -101,6 +145,15 @@ export function useUndoCheckIn() {
   return useMutation({
     mutationFn: (itemId: number) =>
       api<Plan>(`/api/plan-items/${itemId}/checkin`, { method: 'DELETE' }),
+    onMutate: async (itemId) => {
+      await queryClient.cancelQueries({ queryKey: keys.todayPlan })
+      const previous = queryClient.getQueryData<Plan>(keys.todayPlan)
+      patchItem(queryClient, itemId, () => null)
+      return { previous }
+    },
+    onError: (_error, _itemId, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.todayPlan, context.previous)
+    },
     onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
   })
 }
