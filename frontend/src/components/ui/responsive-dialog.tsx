@@ -35,16 +35,23 @@ export function ResponsiveDialog({
           )}
         >
           {/* grab handle hints that the sheet can be dismissed */}
-          <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-secondary md:hidden" aria-hidden />
+          <div
+            className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-secondary md:hidden"
+            aria-hidden
+          />
           <div className="flex items-start justify-between gap-4 px-5 pt-4 md:pt-5">
             <div className="space-y-1">
-              <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="text-lg font-semibold">
+                {title}
+              </DialogPrimitive.Title>
               {description ? (
                 <DialogPrimitive.Description className="text-sm text-muted-foreground">
                   {description}
                 </DialogPrimitive.Description>
               ) : (
-                <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
+                <DialogPrimitive.Description className="sr-only">
+                  {title}
+                </DialogPrimitive.Description>
               )}
             </div>
             <DialogPrimitive.Close

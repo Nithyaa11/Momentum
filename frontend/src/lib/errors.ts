@@ -9,13 +9,16 @@ export function isNotFound(error: unknown): boolean {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status >= 500) return 'Something went wrong on our side. Try again in a moment.'
-    if (error.status === 409) return typeof error.detail === 'string' ? error.detail : 'That changed somewhere else. Refresh and try again.'
+    if (error.status === 409)
+      return typeof error.detail === 'string'
+        ? error.detail
+        : 'That changed somewhere else. Refresh and try again.'
     if (error.status === 422) return validationMessage(error.detail)
     if (typeof error.detail === 'string') return error.detail
     return `Request failed (${error.status}).`
   }
   // fetch() throws a TypeError when the server can't be reached at all
-  if (error instanceof TypeError) return "Can't reach Momentum. Check your connection."
+  if (error instanceof TypeError) return 'Can’t reach Momentum. Check your connection.'
   return 'Something unexpected happened.'
 }
 

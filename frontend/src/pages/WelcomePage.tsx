@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { formatMinutes } from '@/lib/format'
 import { categoryChoices } from '@/lib/goals'
 import { notify } from '@/lib/notify'
+import { onRadioGroupKeyDown, radioTabIndex } from '@/lib/radio'
 import { useCompleteOnboarding, useMe } from '@/lib/queries'
 import { WEEKDAYS, type TimeOfDay, type Weekday } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -47,7 +48,13 @@ export function WelcomePage() {
   const [name, setName] = useState('')
   const [goals, setGoals] = useState<GoalDraft[]>([{ key: 0, title: '', category: '' }])
   const [week, setWeek] = useState<Record<Weekday, number>>({
-    mon: 45, tue: 45, wed: 45, thu: 45, fri: 45, sat: 90, sun: 90,
+    mon: 45,
+    tue: 45,
+    wed: 45,
+    thu: 45,
+    fri: 45,
+    sat: 90,
+    sun: 90,
   })
   const [bestTime, setBestTime] = useState<TimeOfDay | null>(null)
 
@@ -250,7 +257,10 @@ function GoalsStep({
             variant="outline"
             className="h-11 w-full"
             onClick={() =>
-              setGoals([...goals, { key: Math.max(...goals.map((g) => g.key)) + 1, title: '', category: '' }])
+              setGoals([
+                ...goals,
+                { key: Math.max(...goals.map((g) => g.key)) + 1, title: '', category: '' },
+              ])
             }
           >
             <Plus /> Add another goal
@@ -333,7 +343,15 @@ function TimeStep({
   )
 }
 
-function TimeRow({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
+function TimeRow({
+  label,
+  note,
+  children,
+}: {
+  label: string
+  note?: string
+  children: React.ReactNode
+}) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">
@@ -354,8 +372,20 @@ function BestTimeStep({
   onChange: (v: TimeOfDay) => void
 }) {
   return (
-    <div role="radiogroup" aria-label="Best time to focus" className="grid grid-cols-2 gap-3">
-      {TIMES.map(({ value: option, label, hours, icon: Icon }) => {
+    <div
+      role="radiogroup"
+      aria-label="Best time to focus"
+      className="grid grid-cols-2 gap-3"
+      onKeyDown={(e) =>
+        onRadioGroupKeyDown(
+          e,
+          TIMES.map((t) => t.value),
+          value,
+          onChange,
+        )
+      }
+    >
+      {TIMES.map(({ value: option, label, hours, icon: Icon }, index) => {
         const selected = value === option
         return (
           <button
@@ -363,6 +393,7 @@ function BestTimeStep({
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={radioTabIndex(selected, index, value !== null)}
             onClick={() => onChange(option)}
             className={cn(
               'flex min-h-28 flex-col items-start justify-between rounded-xl border p-4 text-left transition-colors',

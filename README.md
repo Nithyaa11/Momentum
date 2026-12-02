@@ -379,14 +379,19 @@ npm install
 npm run dev
 ```
 
-### Tests
+### Tests and checks
 
 ```bash
 cd backend
-uv run pytest
+uv run pytest            # API tests against a separate momentum_test database
+
+cd frontend
+npm test                 # unit tests (Vitest)
+npm run lint             # oxlint
+npm run format           # Prettier: single quotes, no semicolons, 100 columns
 ```
 
-Tests use a separate `momentum_test` database (created automatically), so your dev data is never touched.
+Backend tests use a separate `momentum_test` database (created automatically), so your dev data is never touched. GitHub Actions runs all of these on every push and pull request.
 
 ---
 

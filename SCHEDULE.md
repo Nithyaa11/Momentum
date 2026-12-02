@@ -50,7 +50,7 @@ If a day runs over, finish it the next day and use a buffer day (🧩) to catch 
 | Mon Nov 30 | **Goals page:** add, edit, archive (pulled forward) | ✅ Done |
 | Tue Dec 1 | **Today page:** the day's plan, accept it, see what's checked in | ✅ Done |
 | Tue Dec 1 | **Now page:** focus timer on the "Do this now" card (pulled forward) | ✅ Done |
-| Wed Dec 2 | 🧩 Buffer | Rough edges fixed |
+| Wed Dec 2 | 🧩 Buffer: Prettier config, keyboard support for pickers, frontend unit tests, CI | ✅ Done |
 | Thu Dec 3 | Free day. Optional: pull Week 3 forward | n/a |
 | Fri Dec 4 | Free day. Optional: pull Week 3 forward | n/a |
 | Sat Dec 5 | Free day. Optional: pull Week 3 forward | n/a |

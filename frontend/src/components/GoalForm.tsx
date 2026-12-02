@@ -86,7 +86,12 @@ export function GoalForm({
               className="w-auto min-w-44"
             />
             {targetDate && (
-              <Button type="button" variant="ghost" className="h-11" onClick={() => setTargetDate('')}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11"
+                onClick={() => setTargetDate('')}
+              >
                 Clear
               </Button>
             )}
@@ -107,7 +112,13 @@ export function GoalForm({
       {/* Stays visible while the form scrolls on small screens */}
       <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t bg-background px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:pb-4">
         {onArchive ? (
-          <Button type="button" variant="ghost" className="h-11" onClick={onArchive} disabled={pending}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11"
+            onClick={onArchive}
+            disabled={pending}
+          >
             <Archive aria-hidden /> Archive goal
           </Button>
         ) : (

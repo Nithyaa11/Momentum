@@ -1,3 +1,4 @@
+import { onRadioGroupKeyDown, radioTabIndex } from '@/lib/radio'
 import { cn } from '@/lib/utils'
 
 export type Choice = { value: string; label: string }
@@ -15,8 +16,20 @@ export function ChoiceGroup({
   onChange: (value: string) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((option) => {
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex flex-wrap gap-2"
+      onKeyDown={(e) =>
+        onRadioGroupKeyDown(
+          e,
+          options.map((o) => o.value),
+          value,
+          onChange,
+        )
+      }
+    >
+      {options.map((option, index) => {
         const selected = option.value === value
         return (
           <button
@@ -24,6 +37,11 @@ export function ChoiceGroup({
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={radioTabIndex(
+              selected,
+              index,
+              options.some((o) => o.value === value),
+            )}
             onClick={() => onChange(option.value)}
             className={cn(
               'h-10 rounded-full border px-4 text-sm font-medium transition-colors',

@@ -30,9 +30,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
         </span>
       )}
       <h2 className="text-base font-semibold">{title}</h2>
-      {description && (
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
-      )}
+      {description && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-6 w-full sm:w-auto">{action}</div>}
     </div>
   )
@@ -50,7 +48,10 @@ export function ErrorState({ error, onRetry, retrying = false, className }: Erro
   return (
     <div
       role="alert"
-      className={cn('flex flex-col items-center rounded-xl border px-6 py-12 text-center', className)}
+      className={cn(
+        'flex flex-col items-center rounded-xl border px-6 py-12 text-center',
+        className,
+      )}
     >
       <span className="mb-4 grid size-12 place-items-center rounded-full bg-secondary">
         <CloudOff className="size-6 text-muted-foreground" aria-hidden />

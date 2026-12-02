@@ -150,7 +150,15 @@ export function GoalsPage() {
   )
 }
 
-function GoalCard({ goal, onOpen, muted = false }: { goal: Goal; onOpen: () => void; muted?: boolean }) {
+function GoalCard({
+  goal,
+  onOpen,
+  muted = false,
+}: {
+  goal: Goal
+  onOpen: () => void
+  muted?: boolean
+}) {
   return (
     <button
       type="button"
@@ -201,7 +209,10 @@ function ArchivedSection({ goals, onRestore }: { goals: Goal[]; onRestore: (g: G
         aria-expanded={open}
         className="flex h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
-        <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} aria-hidden />
+        <ChevronDown
+          className={cn('size-4 transition-transform', !open && '-rotate-90')}
+          aria-hidden
+        />
         Archived ({goals.length})
       </button>
       {open && (

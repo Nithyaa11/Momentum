@@ -215,7 +215,15 @@ function PlanRow({
   )
 }
 
-function StatusIcon({ item, showStatus, isNext }: { item: PlanItem; showStatus: boolean; isNext: boolean }) {
+function StatusIcon({
+  item,
+  showStatus,
+  isNext,
+}: {
+  item: PlanItem
+  showStatus: boolean
+  isNext: boolean
+}) {
   const outcome = showStatus ? item.completion?.outcome : undefined
   const icons: Record<string, { icon: LucideIcon; label: string; className: string }> = {
     done: { icon: Check, label: 'Done', className: 'bg-primary text-primary-foreground' },
@@ -236,7 +244,11 @@ function StatusIcon({ item, showStatus, isNext }: { item: PlanItem; showStatus: 
   const Icon = match.icon
   return (
     <span className={cn('grid size-6 place-items-center rounded-full', match.className)}>
-      <Icon className={outcome === 'done' ? 'size-4' : 'size-6'} strokeWidth={2.4} aria-label={match.label} />
+      <Icon
+        className={outcome === 'done' ? 'size-4' : 'size-6'}
+        strokeWidth={2.4}
+        aria-label={match.label}
+      />
     </span>
   )
 }
