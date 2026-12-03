@@ -65,7 +65,7 @@ The theme stays black and white (shadcn neutral) until you pick your own colors.
 | --- | --- | --- |
 | Mon Dec 7 | ✅ Use Momentum for a real day (plan by hand); fix the 3 worst UX issues | Loop works end to end |
 | Tue Dec 8 | 🧩 Buffer, or start the LLM client early | n/a |
-| Wed Dec 9 | LLM client: provider wrapper, cheap/strong model routing, token and cost logging | Test call logs usage |
+| Wed Dec 9 | LLM client: provider wrapper, cheap/strong model routing, token and cost logging (done early, Thu Dec 3) | ✅ Done: test call logs usage |
 | Thu Dec 10 | Agent tools + tool-calling loop (max steps) + mocked-LLM tests | Tests green |
 | Fri Dec 11 | **Goal breakdown:** goal → tasks with estimates; preview and edit before saving | Works in the UI |
 | Sat Dec 12 | `propose_plan`: fits available hours (enforced in code) + one-line reason per item | Never over-books |

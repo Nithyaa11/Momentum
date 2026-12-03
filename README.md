@@ -312,6 +312,13 @@ We don't send the user's whole history to the LLM on every call. That wastes tok
 
 **Model routing:** a cheaper, faster model for simple generation, and a stronger model only when deeper reasoning is needed.
 
+**How it's built** (`backend/app/llm/`):
+
+- One `LLMClient.generate(purpose=..., tier="cheap" | "strong", ...)` for the whole app; the tier picks the model from settings.
+- Gemini is called over its REST API behind a small provider interface, so another provider means one new class.
+- Rate limits and server errors are retried with backoff; when the LLM is unavailable the caller gets `LLMUnavailable` and falls back to a non-AI path.
+- Every call is logged to the `llm_calls` table: purpose, model, tokens (input, output, thinking), time, retries and estimated cost (once prices are filled in, in `app/llm/pricing.py`).
+
 ---
 
 ## Tech stack
