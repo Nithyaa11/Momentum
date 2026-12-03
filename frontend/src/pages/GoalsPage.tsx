@@ -1,5 +1,6 @@
-import { CalendarDays, ChevronDown, ChevronRight, Plus, Target } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, ListTodo, Plus, Target } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { GoalForm } from '@/components/GoalForm'
 import { PageHeader } from '@/components/PageHeader'
@@ -9,7 +10,7 @@ import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { categoryLabel, describeTarget } from '@/lib/goals'
 import { notify } from '@/lib/notify'
-import { useCreateGoal, useGoals, useUpdateGoal } from '@/lib/queries'
+import { useCreateGoal, useGoals, useTasks, useUpdateGoal } from '@/lib/queries'
 import type { Goal } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -20,28 +21,17 @@ export function GoalsPage() {
   const { data: goals, error, isPending, refetch, isRefetching } = useGoals()
   const createGoal = useCreateGoal()
   const updateGoal = useUpdateGoal()
-  // Content stays set while the dialog animates closed; `opened` gives each open a fresh form
-  const [dialog, setDialog] = useState<{ open: boolean; goal: Goal | 'new'; opened: number }>({
-    open: false,
-    goal: 'new',
-    opened: 0,
-  })
-  const openDialog = (goal: Goal | 'new') =>
-    setDialog((d) => ({ open: true, goal, opened: d.opened + 1 }))
+  const { data: tasks } = useTasks()
+  // `opened` gives each open a fresh form
+  const [dialog, setDialog] = useState({ open: false, opened: 0 })
+  const openDialog = () => setDialog((d) => ({ open: true, opened: d.opened + 1 }))
   const closeDialog = () => setDialog((d) => ({ ...d, open: false }))
-  const editing = dialog.goal
+  const openTasks = (goal: Goal) =>
+    tasks?.filter((t) => t.goal_id === goal.id && t.status === 'todo').length
 
   const active = goals?.filter((g) => g.status === 'active').sort(byPriority) ?? []
   const completed = goals?.filter((g) => g.status === 'completed') ?? []
   const archived = goals?.filter((g) => g.status === 'archived') ?? []
-
-  function archive(goal: Goal) {
-    closeDialog()
-    updateGoal.mutate({ id: goal.id, status: 'archived' })
-    notify.undoable(`Archived “${goal.title}”`, () =>
-      updateGoal.mutate({ id: goal.id, status: 'active' }),
-    )
-  }
 
   function restore(goal: Goal) {
     updateGoal.mutate(
@@ -51,7 +41,7 @@ export function GoalsPage() {
   }
 
   const addButton = (
-    <Button className="h-10" onClick={() => openDialog('new')}>
+    <Button className="h-10" onClick={() => openDialog()}>
       <Plus aria-hidden /> Add goal
     </Button>
   )
@@ -76,7 +66,7 @@ export function GoalsPage() {
               title={archived.length ? 'No active goals' : 'No goals yet'}
               description="Add something you want to make progress on. Momentum turns it into small daily steps."
               action={
-                <Button className="h-11 w-full sm:w-auto" onClick={() => openDialog('new')}>
+                <Button className="h-11 w-full sm:w-auto" onClick={() => openDialog()}>
                   <Plus aria-hidden /> Add a goal
                 </Button>
               }
@@ -85,7 +75,7 @@ export function GoalsPage() {
             <ul className="space-y-3">
               {active.map((goal) => (
                 <li key={goal.id}>
-                  <GoalCard goal={goal} onOpen={() => openDialog(goal)} />
+                  <GoalCard goal={goal} openTasks={openTasks(goal)} />
                 </li>
               ))}
             </ul>
@@ -97,7 +87,7 @@ export function GoalsPage() {
               <ul className="space-y-3">
                 {completed.map((goal) => (
                   <li key={goal.id}>
-                    <GoalCard goal={goal} onOpen={() => openDialog(goal)} muted />
+                    <GoalCard goal={goal} muted />
                   </li>
                 ))}
               </ul>
@@ -111,40 +101,20 @@ export function GoalsPage() {
       <ResponsiveDialog
         open={dialog.open}
         onOpenChange={(open) => !open && closeDialog()}
-        title={editing === 'new' ? 'Add a goal' : 'Edit goal'}
+        title="Add a goal"
       >
-        {editing === 'new' ? (
-          <GoalForm
-            key={dialog.opened}
-            pending={createGoal.isPending}
-            onSubmit={(input) =>
-              createGoal.mutate(input, {
-                onSuccess: (goal) => {
-                  closeDialog()
-                  notify.success(`Added “${goal.title}”`)
-                },
-              })
-            }
-          />
-        ) : (
-          <GoalForm
-            key={dialog.opened}
-            goal={editing}
-            pending={updateGoal.isPending}
-            onArchive={editing.status === 'archived' ? undefined : () => archive(editing)}
-            onSubmit={(input) =>
-              updateGoal.mutate(
-                { id: editing.id, ...input },
-                {
-                  onSuccess: () => {
-                    closeDialog()
-                    notify.success('Changes saved')
-                  },
-                },
-              )
-            }
-          />
-        )}
+        <GoalForm
+          key={dialog.opened}
+          pending={createGoal.isPending}
+          onSubmit={(input) =>
+            createGoal.mutate(input, {
+              onSuccess: (goal) => {
+                closeDialog()
+                notify.success(`Added “${goal.title}”`)
+              },
+            })
+          }
+        />
       </ResponsiveDialog>
     </>
   )
@@ -152,17 +122,17 @@ export function GoalsPage() {
 
 function GoalCard({
   goal,
-  onOpen,
+  openTasks,
   muted = false,
 }: {
   goal: Goal
-  onOpen: () => void
+  /** Tasks still to do; undefined while tasks load */
+  openTasks?: number
   muted?: boolean
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
+    <Link
+      to={`/goals/${goal.id}`}
       className={cn(
         'group flex w-full items-center gap-3 rounded-xl border bg-card p-4 text-left transition-colors',
         'hover:bg-secondary/40 active:bg-secondary/70',
@@ -190,12 +160,20 @@ function GoalCard({
             {describeTarget(goal.target_date)}
           </p>
         )}
+        {openTasks !== undefined && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <ListTodo className="size-4" aria-hidden />
+            {openTasks === 0
+              ? 'No tasks yet'
+              : `${openTasks} ${openTasks === 1 ? 'task' : 'tasks'} to do`}
+          </p>
+        )}
       </div>
       <ChevronRight
         className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
         aria-hidden
       />
-    </button>
+    </Link>
   )
 }
 

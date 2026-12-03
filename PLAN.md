@@ -66,6 +66,8 @@ Momentum has to be something people **want** to open every day. A clunky UI kill
 | **Plan review** | Accept or edit the AI's proposed plan | Each item shows its reason |
 | **Check-in sheet** | Done / Partial / Can't do it + reason | Bottom sheet on mobile; Undo toast |
 | **Goals** | Add, edit and archive goals; AI task breakdown preview | Edit AI tasks before saving |
+| **Goal detail** | A goal's tasks: add, edit, remove, see what's done | Tasks are small, one-sitting steps |
+| **Plan my day** | Pick tasks for today by hand, see how they fit your free time | Also the Edit step of AI plan review and the no-AI fallback |
 | **Progress** | Completion-rate trend, estimate accuracy, streaks, wins | Headline is "you're getting better" |
 
 ### Quality bar before V1 ships

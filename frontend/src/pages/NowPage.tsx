@@ -36,12 +36,8 @@ function NowContent() {
       <EmptyState
         icon={CalendarPlus}
         title="No plan for today yet"
-        description="When today’s plan is ready, your next task shows up here."
-        action={
-          <LinkButton to="/goals" variant="outline">
-            See your goals
-          </LinkButton>
-        }
+        description="Pick a few tasks for today and your next step shows up here."
+        action={<LinkButton to="/today/plan">Plan my day</LinkButton>}
       />
     )
   }

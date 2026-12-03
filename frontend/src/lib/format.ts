@@ -35,3 +35,9 @@ export function formatClockDuration(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
+
+/** Today as "YYYY-MM-DD" in the browser's timezone (the one saved at onboarding). */
+export function todayISO(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

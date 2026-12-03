@@ -6,6 +6,7 @@ import {
   Circle,
   CircleDot,
   CircleMinus,
+  Pencil,
   Sparkles,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { describeCheckIn } from '@/lib/checkin'
 import { isNotFound } from '@/lib/errors'
-import { formatClock, formatDay, formatMinutes } from '@/lib/format'
+import { formatClock, formatDay, formatMinutes, todayISO } from '@/lib/format'
 import { categoryLabel } from '@/lib/goals'
 import { notify } from '@/lib/notify'
 import { useAcceptPlan, useGoals, useTodayPlan } from '@/lib/queries'
@@ -28,21 +29,34 @@ import { cn } from '@/lib/utils'
 /** The whole day at a glance: what's planned, why, and what's been checked in. */
 export function TodayPage() {
   const { data: plan, error, isPending, refetch, isRefetching } = useTodayPlan()
-  const todayLabel = formatDay(plan?.date ?? localToday())
+  const todayLabel = formatDay(plan?.date ?? todayISO())
 
   return (
     <>
-      <PageHeader title="Today" subtitle={todayLabel} />
+      <PageHeader
+        title="Today"
+        subtitle={todayLabel}
+        action={
+          // A plan can be rebuilt until the first check-in (the API refuses after that)
+          plan && !plan.items.some((i) => i.completion) ? (
+            <Button asChild variant="outline" className="h-10">
+              <Link to="/today/plan">
+                <Pencil aria-hidden /> Edit plan
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
       {isPending ? (
         <TodaySkeleton />
       ) : isNotFound(error) ? (
         <EmptyState
           icon={CalendarPlus}
           title="No plan for today yet"
-          description="When there’s a plan for today, it shows up here with the reason behind each step."
+          description="Pick a few tasks for today, or let Momentum suggest a plan (coming soon)."
           action={
-            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
-              <Link to="/goals">See your goals</Link>
+            <Button asChild className="h-11 w-full sm:w-auto">
+              <Link to="/today/plan">Plan my day</Link>
             </Button>
           }
         />
@@ -285,12 +299,6 @@ function StatusIcon({
       />
     </span>
   )
-}
-
-function localToday(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 function TodaySkeleton() {

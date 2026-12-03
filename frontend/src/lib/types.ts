@@ -74,3 +74,31 @@ export type GoalInput = {
   target_date: string | null
   priority: 1 | 2 | 3
 }
+
+export type TaskStatus = 'todo' | 'done' | 'dropped'
+
+export type Task = {
+  id: number
+  goal_id: number | null
+  title: string
+  category: string
+  estimated_minutes: number
+  status: TaskStatus
+  times_skipped: number
+  created_at: string
+  updated_at: string
+}
+
+export type TaskInput = {
+  title: string
+  category: string
+  estimated_minutes: number
+  goal_id: number | null
+}
+
+export type PlanItemInput = {
+  task_id: number
+  planned_minutes: number
+  scheduled_start?: string | null
+  reason?: string | null
+}

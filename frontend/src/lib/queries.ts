@@ -10,13 +10,17 @@ import type {
   Outcome,
   Plan,
   PlanItem,
+  PlanItemInput,
   SkipReason,
+  Task,
+  TaskInput,
 } from '@/lib/types'
 
 /** Query keys in one place, so invalidation after a mutation can't miss one. */
 export const keys = {
   me: ['me'] as const,
   goals: ['goals'] as const,
+  tasks: ['tasks'] as const,
   todayPlan: ['plans', 'today'] as const,
 }
 
@@ -136,7 +140,10 @@ export function useCheckIn() {
     onError: (_error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(keys.todayPlan, context.previous)
     },
-    onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
+    onSuccess: (plan) => {
+      queryClient.setQueryData(keys.todayPlan, plan)
+      queryClient.invalidateQueries({ queryKey: keys.tasks }) // done marks the task done
+    },
   })
 }
 
@@ -153,6 +160,72 @@ export function useUndoCheckIn() {
     },
     onError: (_error, _itemId, context) => {
       if (context?.previous) queryClient.setQueryData(keys.todayPlan, context.previous)
+    },
+    onSuccess: (plan) => {
+      queryClient.setQueryData(keys.todayPlan, plan)
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+    },
+  })
+}
+
+// ---------- Tasks ----------
+
+/** All tasks (every status). Screens filter locally, like goals. */
+export function useTasks() {
+  return useQuery({ queryKey: keys.tasks, queryFn: () => api<Task[]>('/api/tasks') })
+}
+
+export function useCreateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: TaskInput) =>
+      api<Task>('/api/tasks', { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: (task) => {
+      queryClient.setQueryData<Task[]>(keys.tasks, (tasks) => (tasks ? [...tasks, task] : tasks))
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+    },
+  })
+}
+
+type TaskPatch = { id: number } & Partial<TaskInput & Pick<Task, 'status'>>
+
+/** Updates the list immediately and rolls back if the server says no. */
+export function useUpdateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...patch }: TaskPatch) =>
+      api<Task>(`/api/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    onMutate: async ({ id, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: keys.tasks })
+      const previous = queryClient.getQueryData<Task[]>(keys.tasks)
+      queryClient.setQueryData<Task[]>(keys.tasks, (tasks) =>
+        tasks?.map((task) => (task.id === id ? { ...task, ...patch } : task)),
+      )
+      return { previous }
+    },
+    onError: (_error, _patch, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.tasks, context.previous)
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+      // Plan items show task titles, so keep today's plan in step
+      queryClient.invalidateQueries({ queryKey: keys.todayPlan })
+    },
+  })
+}
+
+// ---------- Planning by hand ----------
+
+/** Saves the day's plan and accepts it in one go: the user built it, so there's nothing to review. */
+export function useSaveMyPlan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ date, items }: { date: string; items: PlanItemInput[] }) => {
+      await api<Plan>(`/api/plans/${date}`, {
+        method: 'PUT',
+        body: JSON.stringify({ rationale: null, items }),
+      })
+      return api<Plan>(`/api/plans/${date}/accept`, { method: 'POST' })
     },
     onSuccess: (plan) => queryClient.setQueryData(keys.todayPlan, plan),
   })
