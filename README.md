@@ -319,6 +319,12 @@ We don't send the user's whole history to the LLM on every call. That wastes tok
 - Rate limits and server errors are retried with backoff; when the LLM is unavailable the caller gets `LLMUnavailable` and falls back to a non-AI path.
 - Every call is logged to the `llm_calls` table: purpose, model, tokens (input, output, thinking), time, retries and estimated cost (once prices are filled in, in `app/llm/pricing.py`).
 
+**The agent** (`backend/app/agent/`):
+
+- Read-only tools the model can call: `get_profile`, `list_goals`, `list_open_tasks`, `get_recent_history` (planned vs actual, at most 28 days) and `get_today_plan`. Each returns compact JSON.
+- `run_agent` runs the tool-calling loop: it validates arguments with Pydantic and sends any error (bad arguments, unknown tool, failed query) back to the model to fix. A *final tool* whose arguments are the structured result (a plan, a breakdown) ends the run, and `max_steps` caps how many LLM calls one run can make.
+- Try it on your dev data: `uv run python -m scripts.agent_smoke`.
+
 ---
 
 ## Tech stack

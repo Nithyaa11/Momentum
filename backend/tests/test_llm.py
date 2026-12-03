@@ -18,6 +18,7 @@ from app.llm import (
     LLMResponse,
     LLMUnavailable,
     Message,
+    ToolCall,
     ToolSpec,
     Usage,
 )
@@ -39,7 +40,8 @@ class FakeProvider:
         self.calls: list[dict] = []
 
     def generate(self, **kwargs):
-        self.calls.append(kwargs)
+        # Snapshot the conversation: the caller keeps appending to the same list
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
         step = self.script.pop(0)
         if isinstance(step, Exception):
             raise step
@@ -300,3 +302,30 @@ def test_gemini_empty_or_blocked_answers_are_bad_responses() -> None:
     empty = gemini(lambda _: reply([], finish="MAX_TOKENS"))
     with pytest.raises(LLMBadResponse, match="MAX_TOKENS"):
         empty.generate(model="m", system=None, messages=[Message.user("hi")])
+
+
+def test_gemini_sends_parallel_tool_results_in_one_turn() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return reply([{"text": "ok"}])
+
+    tool = ToolSpec("a", "A", {"type": "object", "properties": {}})
+    gemini(handler).generate(
+        model="m",
+        system=None,
+        tools=[tool],
+        messages=[
+            Message.user("go"),
+            Message(role="model", tool_calls=[ToolCall("a", {}), ToolCall("b", {})]),
+            Message.tool("a", {"x": 1}),
+            Message.tool("b", {"y": 2}),
+        ],
+    )
+
+    contents = seen["body"]["contents"]
+    assert len(contents) == 3
+    assert [p["functionResponse"]["name"] for p in contents[2]["parts"]] == ["a", "b"]
+    declaration = seen["body"]["tools"][0]["functionDeclarations"][0]
+    assert declaration["parametersJsonSchema"] == {"type": "object", "properties": {}}

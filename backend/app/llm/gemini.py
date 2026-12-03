@@ -76,14 +76,19 @@ def build_request(
     temperature: float | None,
     max_output_tokens: int | None,
 ) -> dict[str, Any]:
-    body: dict[str, Any] = {"contents": [_content(m) for m in messages]}
+    body: dict[str, Any] = {"contents": _contents(messages)}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
     if tools:
         body["tools"] = [
             {
                 "functionDeclarations": [
-                    {"name": t.name, "description": t.description, "parameters": t.parameters}
+                    {
+                        "name": t.name,
+                        "description": t.description,
+                        # Full JSON Schema (e.g. from Pydantic), not the older OpenAPI subset
+                        "parametersJsonSchema": t.parameters,
+                    }
                     for t in tools
                 ]
             }
@@ -99,6 +104,18 @@ def build_request(
     if config:
         body["generationConfig"] = config
     return body
+
+
+def _contents(messages: list[Message]) -> list[dict[str, Any]]:
+    contents: list[dict[str, Any]] = []
+    for i, message in enumerate(messages):
+        content = _content(message)
+        # Results of parallel tool calls go back together, in one turn
+        if message.role == "tool" and i > 0 and messages[i - 1].role == "tool":
+            contents[-1]["parts"] += content["parts"]
+        else:
+            contents.append(content)
+    return contents
 
 
 def _content(message: Message) -> dict[str, Any]:
